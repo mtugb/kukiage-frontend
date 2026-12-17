@@ -5,10 +5,14 @@ import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import com.kukiage.client.client.screens.TitleScreenModifier;
 
 public class KukiageClientModClient implements ClientModInitializer {
 	@Override
@@ -19,8 +23,12 @@ public class KukiageClientModClient implements ClientModInitializer {
 	private void afterInitScreen(Minecraft client, Screen screen, int windowWidth, int windowHeight) {
 		// もし:一番最初の画面だったら
 		if (screen instanceof TitleScreen) {
-			final List<AbstractWidget> buttons = Screens.getWidgets(screen);
-			// buttons.add(ここに作ったボタン);
+			TitleScreenModifier.modify(client,screen);
 		}
+
 	}
+
+
+
+
 }
