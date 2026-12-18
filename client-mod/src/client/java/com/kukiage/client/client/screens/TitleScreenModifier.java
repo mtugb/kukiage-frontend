@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-
+import com.kukiage.client.client.handler.ServerManagerHandler;
 
 public class TitleScreenModifier{
 	public static void modify(Minecraft client, Screen screen){
@@ -46,8 +46,9 @@ public class TitleScreenModifier{
 			//Server managerボタンの生成
 			Button serverManagerButton = Button.builder(
 				Component.literal("Server manager"),
-				btn ->{
+				button ->{
 					System.out.println("Server manager clicked");
+					ServerManagerHandler.open(screen,button);
 				}
 			).bounds(
 				x + newWidth + gap,
