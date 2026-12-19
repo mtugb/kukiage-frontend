@@ -27,22 +27,22 @@ public class JoiningScreen extends Screen {
 		this.addRenderableWidget(buttonWidget);
 	}
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		try {
-			var helperClient = new HelperClient("0");
-			
-		} catch (FileNotFoundException e) {
-			graphics.text(this.font, "Error: socket file was not found!", 0, 0, 0xFFAA0000);
-		}
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
-
-		// Minecraft doesn't have a "label" widget, so we'll have to draw our own text.
-		// We'll subtract the font height from the Y position to make the text appear
-		// above the button.
-		// Subtracting an extra 10 pixels will give the text some padding.
-		// font, text, x, y, color, hasShadow
-		graphics.text(this.font, "Special Button", 40, 40 - this.font.lineHeight - 10, 0xFFFFFFFF, true);
-	}
+	// @Override
+	// public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	// 	try {
+	// 		var helperClient = new HelperClient("0");
+	//
+	// 	} catch (FileNotFoundException e) {
+	// 		graphics.text(this.font, "Error: socket file was not found!", 0, 0, 0xFFAA0000);
+	// 	}
+	// 	super.extractRenderState(graphics, mouseX, mouseY, delta);
+	//
+	// 	// Minecraft doesn't have a "label" widget, so we'll have to draw our own text.
+	// 	// We'll subtract the font height from the Y position to make the text appear
+	// 	// above the button.
+	// 	// Subtracting an extra 10 pixels will give the text some padding.
+	// 	// font, text, x, y, color, hasShadow
+	// 	graphics.text(this.font, "Special Button", 40, 40 - this.font.lineHeight - 10, 0xFFFFFFFF, true);
+	// }
 
 }

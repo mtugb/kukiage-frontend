@@ -49,6 +49,11 @@ tasks.register("runBackendClient", JavaExec) {
 	mainClass = "com.kukiage.client.client.network.BackendClient"
 	classpath = sourceSets.client.runtimeClasspath
 }
+tasks.register("runHelperSession", JavaExec) {
+	group = "kukiage"
+	mainClass = "com.kukiage.client.client.network.HelperSession"
+	classpath = sourceSets.client.runtimeClasspath
+}
 
 java {
 	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task

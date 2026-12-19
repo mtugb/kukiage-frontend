@@ -16,12 +16,8 @@ public class HelperClient {
 	private volatile String lastState = null;
 	private Thread msgAwaitingThread = null;
 
-	public HelperClient(String serverId) throws FileNotFoundException {
-		helperSocketFilePath = Path.of(System.getProperty("user.home"),
-				".config/serverman/servers/test",
-				serverId,
-				"/control.sock"
-				);
+	public HelperClient(String serverId, String socketPath) throws FileNotFoundException {
+		helperSocketFilePath = Path.of(socketPath);
 		try {
 			client = new UnixDomainClient(UnixDomainSocketAddress.of(helperSocketFilePath));
 		} catch (IOException _) {
@@ -60,7 +56,7 @@ public class HelperClient {
 
 	public static void main(String[] args) {
 		try {
-			var client = new HelperClient("d28ff407-aa90-4bb7-b5bf-f3fa026c5c0a");
+			var client = new HelperClient("d28ff407-aa90-4bb7-b5bf-f3fa026c5c0a", "/home/main/kukiage-helper/helper");
 			client.hostMinecraftServer();
 			Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 				try {

@@ -1,7 +1,12 @@
 package com.kukiage.client.client.network;
 
+import static com.kukiage.client.KukiageClientMod.LOGGER;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
 
 class OldSessionExistsException extends Exception {
 	OldSessionExistsException() {
@@ -21,6 +26,8 @@ class HelperBinaryIsNotRunningException extends Exception {
 public class HelperSession {
 	private static HelperClient client = null;
 	private static String serverId = null;
+	private static Path HELPER_DIR = Path.of(System.getProperty("user.home"), "kukiage-helper");
+	static Gson gson = new Gson();
 
 	private HelperSession() {
 	}
@@ -37,11 +44,34 @@ public class HelperSession {
 		client = null;
 	}
 
-	public static void connect(String serverId) throws OldSessionExistsException, HelperBinaryIsNotRunningException {
+	public static void connect(String serverId)
+			throws OldSessionExistsException, HelperBinaryIsNotRunningException {
+		HelperStdOut helperStdOut;
 		if (client != null)
 			throw new OldSessionExistsException();
 		try {
-			client = new HelperClient(serverId);
+			var process = new ProcessBuilder(
+					HELPER_DIR.resolve("helper").toString(),
+					"-id", serverId,
+					"-url", "http://localhost:8080")
+					.directory(HELPER_DIR.toFile())
+					.redirectError(ProcessBuilder.Redirect.INHERIT)
+					.start();
+			var reader = process.inputReader();
+			String line;
+			while (true) {
+				line = reader.readLine();
+				if (line == null) throw new HelperBinaryIsNotRunningException();
+				if (line.contains("path"))
+					break;
+			}
+			helperStdOut = gson.fromJson(line, HelperStdOut.class);
+		} catch (IOException _) {
+			LOGGER.warn("helperのバイナリがみつからないんだヨォ！チェケラ!");
+			return;
+		}
+		try {
+			client = new HelperClient(serverId, helperStdOut.path);
 			HelperSession.serverId = serverId;
 		} catch (FileNotFoundException _) {
 			throw new HelperBinaryIsNotRunningException();
@@ -55,4 +85,22 @@ public class HelperSession {
 	public static void stopMinecraftServer() throws IOException {
 		client.stopMinecraftServer();
 	}
+
+	public static void main(String[] args) throws Exception {
+		connect("31db3707-0d4e-426c-addd-67137cfd6f6f");
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+			try {
+				stopMinecraftServer();
+			} catch (IOException _) {
+			}
+		}));
+		for (int i = 0; i < 20; i++) {
+			System.out.println(client.getLastState());
+			Thread.sleep(1000);
+		}
+	}
+}
+
+class HelperStdOut {
+	String path;
 }
