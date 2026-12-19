@@ -44,6 +44,12 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 }
 
+tasks.register("runBackendClient", JavaExec) {
+	group = "kukiage"
+	mainClass = "com.kukiage.client.client.network.BackendClient"
+	classpath = sourceSets.client.runtimeClasspath
+}
+
 java {
 	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
 	// if it is present.

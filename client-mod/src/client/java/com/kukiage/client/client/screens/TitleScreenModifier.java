@@ -1,17 +1,22 @@
 package com.kukiage.client.client.screens;
 
+import static com.kukiage.client.KukiageClientMod.LOGGER;
+
 import java.util.List;
 
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import com.kukiage.client.client.handler.ServerManagerHandler;
+import com.kukiage.client.client.network.BackendClient;
+import com.kukiage.client.client.network.BackendException;
 
 public class TitleScreenModifier{
+	private final static String SERVER_MANAGER_BTN_LABEL = "server manager";
 	public static void modify(Minecraft client, Screen screen){
 		//既存ウェジットの取得
 			final List<AbstractWidget> buttons = Screens.getWidgets(screen);
@@ -45,11 +50,8 @@ public class TitleScreenModifier{
 
 			//Server managerボタンの生成
 			Button serverManagerButton = Button.builder(
-				Component.literal("Server manager"),
-				button ->{
-					System.out.println("Server manager clicked");
-					ServerManagerHandler.open(screen,button);
-				}
+				Component.literal(TitleScreenModifier.SERVER_MANAGER_BTN_LABEL),
+				TitleScreenModifier::onServerManagerBtnPress
 			).bounds(
 				x + newWidth + gap,
 				y,
@@ -60,6 +62,33 @@ public class TitleScreenModifier{
 			//タイトル画面にボタンを登録
 			buttons.add(serverManagerButton);
 			// buttons.add(ここに作ったボタン);
+	}
+
+	private static void onServerManagerBtnPress(AbstractButton button) {
+		button.active = false;
+		button.setMessage(Component.literal("ログイン中..."));
+		new Thread(() -> {
+			var client = BackendClient.getInstance();
+			try {
+				client.signin();
+				var minecraft = Minecraft.getInstance();
+				minecraft.execute((() -> minecraft
+						.setScreenAndShow(new DebugScreen(Component.literal("デバッグ画面")))));
+				changeBtnMsgSafely(button, TitleScreenModifier.SERVER_MANAGER_BTN_LABEL, true);
+			} catch (BackendException e) {
+				changeBtnMsgSafely(button, "バックエンドエラー(ログ見て)", true);
+				LOGGER.warn(e.getMessage());
+			} catch (InterruptedException _) {
+				changeBtnMsgSafely(button, "処理が中断されました", true);
+			}
+		}).start();
+	}
+
+	private static void changeBtnMsgSafely(AbstractButton button, String message, boolean active) {
+		Minecraft.getInstance().execute(() -> {
+			button.setMessage(Component.literal(message));
+			button.active = active;
+		});
 	}
 }
 
