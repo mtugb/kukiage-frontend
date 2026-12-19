@@ -5,8 +5,12 @@ import static com.kukiage.client.KukiageClientMod.LOGGER;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.google.gson.Gson;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 class OldSessionExistsException extends Exception {
 	OldSessionExistsException() {
@@ -24,7 +28,7 @@ class HelperBinaryIsNotRunningException extends Exception {
  * disconnectで最後のhelperClientが閉じる
  */
 public class HelperSession {
-	private static HelperClient client = null;
+	private volatile static HelperClient client = null;
 	private static String serverId = null;
 	private static Path HELPER_DIR = Path.of(System.getProperty("user.home"), "kukiage-helper");
 	static Gson gson = new Gson();
@@ -32,6 +36,7 @@ public class HelperSession {
 	volatile static Role role = null;
 	static Thread thread;
 	volatile static String lastState = "empty";
+	volatile static int lastPort = 0;
 
 	private HelperSession() {
 	}
@@ -44,6 +49,7 @@ public class HelperSession {
 				while (true) {
 
 					var newState = client.getLastState();
+					lastPort = client.getLastPort();
 					if (newState == null)
 						lastState = "connecting";
 					else if (!newState.equals(lastState)) {
@@ -51,9 +57,9 @@ public class HelperSession {
 						switch (newState) {
 							case "available" -> {
 								role = Role.HOST;
-								hostMinecraftServer();
+								client.hostMinecraftServer();
 							}
-							case "eula" -> acceptEula();
+							case "eula" -> client.acceptEula();
 							case "error", "exiting", "disconnected" -> {
 								return;
 							}
@@ -110,10 +116,17 @@ public class HelperSession {
 		if (client != null)
 			throw new OldSessionExistsException();
 		try {
-			var process = new ProcessBuilder(
-					HELPER_DIR.resolve("helper").toString(),
-					"-id", serverId,
-					"-url", "http://localhost:8080")
+			String helperName = System.getProperty("os.name").startsWith("Windows") ? "helper.exe"
+					: "helper";
+			var command = new ArrayList<>(List.of(
+					new String[] {
+							HELPER_DIR.resolve(helperName).toString(),
+							"-id", serverId,
+							"-url", "http://localhost:8080" //
+					}));
+			if (FabricLoader.getInstance().isDevelopmentEnvironment())
+				command.add("-dev");
+			var process = new ProcessBuilder(command)
 					.directory(HELPER_DIR.toFile())
 					.redirectError(ProcessBuilder.Redirect.INHERIT)
 					.start();
@@ -139,20 +152,16 @@ public class HelperSession {
 		}
 	}
 
-	private static void hostMinecraftServer() throws IOException {
-		client.hostMinecraftServer();
-	}
-
-	private static void stopMinecraftServer() throws IOException {
-		client.stopMinecraftServer();
-	}
-
-	private static void acceptEula() throws IOException {
-		client.acceptEula();
-	}
-
 	public static String getLastState() {
-	    return lastState;
+		return lastState;
+	}
+
+	public static int getLastPort() {
+		return lastPort;
+	}
+
+	public static String getErrorMessage() {
+	    return errorMessage;
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -169,4 +178,3 @@ public class HelperSession {
 class HelperStdOut {
 	String path;
 }
-

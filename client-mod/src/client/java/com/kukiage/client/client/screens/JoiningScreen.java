@@ -1,9 +1,13 @@
 package com.kukiage.client.client.screens;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineLabel;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import static com.kukiage.client.KukiageClientMod.LOGGER;
 
@@ -42,14 +46,32 @@ public class JoiningScreen extends Screen {
 		var state = HelperSession.getLastState();
 		String textToShow = switch (state) {
 			case "empty", "connecting" -> "接続中...";
-			case "available", "sync", "eula" -> "① データを準備中...";
-			case "starting" -> "② サーバーを起動中...";
-			case "started" -> "③ 参加中...";
-			default -> "unknownState: "+state;
+			case "available", "sync", "eula" -> "1/3 データを準備中...";
+			case "starting" -> "2/3 サーバーを起動中...";
+			case "started" -> "3/3 参加中...";
+			default -> "unknownState: " + state;
 		};
 		// graphics.text(this.font, textToShow, 40, 40 - this.font.lineHeight - 10,
 		// 0xFFFFFFFF, true);
-		graphics.centeredText(this.font, textToShow, pc.x(50), pc.cy(this.font.lineHeight), 0xFFFFFFFF);
+		graphics.centeredText(this.font, textToShow, pc.x(50), pc.cy(this.font.lineHeight) - pc.y(5), 0xFFFFFFFF);
+		var error = HelperSession.getErrorMessage();
+		if (error != null)
+			graphics.centeredText(this.font, error, pc.x(50), pc.cy(this.font.lineHeight) + pc.y(10), 0xFFFF0000);
+	}
+
+	private boolean joined = false;
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (joined || !HelperSession.getLastState().equals("started"))
+			return;
+		joined = true;
+		String address = "127.0.0.1:" + HelperSession.getLastPort();
+		ConnectScreen.startConnecting(this, Minecraft.getInstance(),
+				ServerAddress.parseString(address),
+				new ServerData(serverInfo.Name, address, ServerData.Type.OTHER),
+				false, null);
 	}
 
 }
