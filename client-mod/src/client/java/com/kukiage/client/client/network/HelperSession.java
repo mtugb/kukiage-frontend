@@ -42,6 +42,10 @@ public class HelperSession {
 	}
 
 	public static void start(String serverId) {
+		if (thread != null && thread.isAlive()) {
+			LOGGER.info("SKIPPED START METHOD because old server exists");
+			return;
+		}
 		thread = new Thread(() -> {
 			try {
 				connect(serverId);
@@ -55,11 +59,20 @@ public class HelperSession {
 					else if (!newState.equals(lastState)) {
 						lastState = newState;
 						switch (newState) {
+							// ROLE=HOSTのための部分
 							case "available" -> {
 								role = Role.HOST;
 								client.hostMinecraftServer();
 							}
 							case "eula" -> client.acceptEula();
+							// ROLE=USERのための部分
+							case "hosted" -> {
+								client.joinMinecraftServer();
+							}
+							case "bridged" -> {
+								// とくにすることはない。JoiningScreen内のtickがlastPortとかをみて、参加処理もする
+							}
+							// 共通部分
 							case "error", "exiting", "disconnected" -> {
 								return;
 							}
@@ -161,7 +174,7 @@ public class HelperSession {
 	}
 
 	public static String getErrorMessage() {
-	    return errorMessage;
+		return errorMessage;
 	}
 
 	public static void main(String[] args) throws Exception {

@@ -51,6 +51,10 @@ public class HelperClient {
 		client.sendMessage("stop\n");
 	}
 
+	public void joinMinecraftServer() throws IOException {
+		client.sendMessage("join\n");
+	}
+
 	public void acceptEula() throws IOException {
 		client.sendMessage("accept\n");
 	}
