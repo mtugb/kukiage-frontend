@@ -28,15 +28,76 @@ public class HelperSession {
 	private static String serverId = null;
 	private static Path HELPER_DIR = Path.of(System.getProperty("user.home"), "kukiage-helper");
 	static Gson gson = new Gson();
+	volatile static String errorMessage = null;
+	volatile static Role role = null;
+	static Thread thread;
+	volatile static String lastState = "empty";
 
 	private HelperSession() {
+	}
+
+	public static void start(String serverId) {
+		thread = new Thread(() -> {
+			try {
+				connect(serverId);
+				// ループ
+				while (true) {
+
+					var newState = client.getLastState();
+					if (newState == null)
+						lastState = "connecting";
+					else if (!newState.equals(lastState)) {
+						lastState = newState;
+						switch (newState) {
+							case "available" -> {
+								role = Role.HOST;
+								hostMinecraftServer();
+							}
+							case "eula" -> acceptEula();
+							case "error", "exiting", "disconnected" -> {
+								return;
+							}
+							default -> {
+								/* 不明なコマンド？ */
+							}
+						}
+					}
+					Thread.sleep(200);
+
+				}
+			} catch (HelperBinaryIsNotRunningException e) {
+				errorMessage = "helperを起動できませんでした";
+				LOGGER.warn("helper起動失敗", e);
+			} catch (Exception e) {
+				errorMessage = "予期しないエラーが起きました";
+				LOGGER.warn("HelperSessionのエラー", e);
+			} finally {
+				try {
+					disconnect();
+				} catch (IOException _) {
+				}
+			}
+		});
+		thread.setDaemon(true);
+		thread.start();
+
+	}
+
+	public static void stop() {
+		thread.interrupt();
+		try {
+			if (client != null)
+				client.stopMinecraftServer();
+		} catch (IOException _) {
+			LOGGER.warn("マイクラサーバーの停止に失敗!");
+		}
 	}
 
 	public static String getServerId() {
 		return serverId;
 	}
 
-	public static void disconnect() throws IOException {
+	private static void disconnect() throws IOException {
 		HelperSession.serverId = null;
 		if (client == null)
 			return;
@@ -44,7 +105,7 @@ public class HelperSession {
 		client = null;
 	}
 
-	public static void connect(String serverId)
+	private static void connect(String serverId)
 			throws OldSessionExistsException, HelperBinaryIsNotRunningException {
 		HelperStdOut helperStdOut;
 		if (client != null)
@@ -69,7 +130,7 @@ public class HelperSession {
 			helperStdOut = gson.fromJson(line, HelperStdOut.class);
 		} catch (IOException _) {
 			LOGGER.warn("helperのバイナリがみつからないんだヨォ！チェケラ!");
-			return;
+			throw new HelperBinaryIsNotRunningException();
 		}
 		try {
 			client = new HelperClient(serverId, helperStdOut.path);
@@ -79,42 +140,34 @@ public class HelperSession {
 		}
 	}
 
-	public static void hostMinecraftServer() throws IOException {
+	private static void hostMinecraftServer() throws IOException {
 		client.hostMinecraftServer();
 	}
 
-	public static void stopMinecraftServer() throws IOException {
+	private static void stopMinecraftServer() throws IOException {
 		client.stopMinecraftServer();
 	}
 
-	public static void acceptEula() throws IOException {
+	private static void acceptEula() throws IOException {
 		client.acceptEula();
 	}
 
 	public static void main(String[] args) throws Exception {
-		connect("31db3707-0d4e-426c-addd-67137cfd6f6f");
-		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-			try {
-				stopMinecraftServer();
-			} catch (IOException _) {
-			}
-		}));
-		String prev = null;
-		for (int i = 0; i < 300; i++) {
-			var lastState = client.getLastState();
-			if (lastState != null && !lastState.equals(prev)) {
-				prev = lastState;
-				System.out.println(lastState + " " + client.getLastPort());
-				if (lastState.equals("available"))
-					hostMinecraftServer();
-				if (lastState.equals("eula"))
-					acceptEula();
-			}
+		Runtime.getRuntime().addShutdownHook(new Thread(HelperSession::stop));
+		start("31db3707-0d4e-426c-addd-67137cfd6f6f");
+		for (int i = 0; i < 60; i++) {
+			System.out.println(lastState + " " + role + " " + errorMessage);
 			Thread.sleep(1000);
 		}
 	}
+
 }
 
 class HelperStdOut {
 	String path;
+}
+
+enum Role {
+	HOST,
+	USER
 }

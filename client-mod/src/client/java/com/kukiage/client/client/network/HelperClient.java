@@ -15,7 +15,7 @@ import com.google.gson.Gson;
 public class HelperClient {
 	private final Path helperSocketFilePath;
 	private UnixDomainClient client = null;
-	private volatile String lastState = null;
+	private volatile String lastState = "connecting";
 	private volatile int lastPort;
 	private Thread msgAwaitingThread = null;
 	private Gson gson = new Gson();
