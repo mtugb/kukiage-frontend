@@ -27,4 +27,7 @@ public class TemplateScreen extends Screen {
 		this.addRenderableWidget(buttonWidget);
 
 	}
+
+
+
 }
