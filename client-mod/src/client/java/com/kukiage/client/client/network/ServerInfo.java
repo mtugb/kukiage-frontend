@@ -1,10 +1,10 @@
 package com.kukiage.client.client.network;
 public class ServerInfo {
-	String ID;
-	String Name;
-	String OwnerID;
-	String CreatedAt;
-	String UpdatedAt;
+	public String ID;
+	public String Name;
+	public String OwnerID;
+	public String CreatedAt;
+	public String UpdatedAt;
 
 	@Override
 	public String toString() {

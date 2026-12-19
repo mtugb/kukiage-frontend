@@ -33,7 +33,7 @@ public class JoiningScreen extends Screen {
 			var helperClient = new HelperClient();
 			
 		} catch (FileNotFoundException e) {
-			graphics.text(this.font, "Error: socket file was not found!", 0, 0, 0xAA0000);
+			graphics.text(this.font, "Error: socket file was not found!", 0, 0, 0xFFAA0000);
 		}
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 
