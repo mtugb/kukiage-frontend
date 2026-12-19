@@ -61,7 +61,8 @@ public class HelperSession {
 			String line;
 			while (true) {
 				line = reader.readLine();
-				if (line == null) throw new HelperBinaryIsNotRunningException();
+				if (line == null)
+					throw new HelperBinaryIsNotRunningException();
 				if (line.contains("path"))
 					break;
 			}
@@ -86,6 +87,10 @@ public class HelperSession {
 		client.stopMinecraftServer();
 	}
 
+	public static void acceptEula() throws IOException {
+		client.acceptEula();
+	}
+
 	public static void main(String[] args) throws Exception {
 		connect("31db3707-0d4e-426c-addd-67137cfd6f6f");
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -94,8 +99,17 @@ public class HelperSession {
 			} catch (IOException _) {
 			}
 		}));
-		for (int i = 0; i < 20; i++) {
-			System.out.println(client.getLastState());
+		String prev = null;
+		for (int i = 0; i < 300; i++) {
+			var lastState = client.getLastState();
+			if (lastState != null && !lastState.equals(prev)) {
+				prev = lastState;
+				System.out.println(lastState + " " + client.getLastPort());
+				if (lastState.equals("available"))
+					hostMinecraftServer();
+				if (lastState.equals("eula"))
+					acceptEula();
+			}
 			Thread.sleep(1000);
 		}
 	}

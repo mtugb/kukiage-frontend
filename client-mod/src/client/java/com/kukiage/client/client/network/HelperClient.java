@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.net.UnixDomainSocketAddress;
 import java.nio.file.Path;
 
+import com.google.gson.Gson;
+
 /**
  * HelperClient
  * helperとコミュニケーションを行うためのクライアント
@@ -14,7 +16,9 @@ public class HelperClient {
 	private final Path helperSocketFilePath;
 	private UnixDomainClient client = null;
 	private volatile String lastState = null;
+	private volatile int lastPort;
 	private Thread msgAwaitingThread = null;
+	private Gson gson = new Gson();
 
 	public HelperClient(String serverId, String socketPath) throws FileNotFoundException {
 		helperSocketFilePath = Path.of(socketPath);
@@ -26,7 +30,9 @@ public class HelperClient {
 		msgAwaitingThread = new Thread(() -> {
 			try {
 				while (true) {
-					lastState = client.readLine();
+					var res = gson.fromJson(client.readLine(), State.class);
+					lastPort = res.port;
+					lastState = res.state;
 				}
 			} catch (IOException _) {
 				lastState = "disconnected";
@@ -45,6 +51,10 @@ public class HelperClient {
 		client.sendMessage("stop\n");
 	}
 
+	public void acceptEula() throws IOException {
+		client.sendMessage("accept\n");
+	}
+
 	public void close() throws IOException {
 		msgAwaitingThread.interrupt();
 		client.close();
@@ -54,32 +64,16 @@ public class HelperClient {
 		return lastState;
 	}
 
+	public int getLastPort() {
+	    return lastPort;
+	}
+
 	public static void main(String[] args) {
-		try {
-			var client = new HelperClient("d28ff407-aa90-4bb7-b5bf-f3fa026c5c0a", "/home/main/kukiage-helper/helper");
-			client.hostMinecraftServer();
-			Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-				try {
-					client.stopMinecraftServer();
-				} catch (Exception e) {
-				}
-				System.out.println("shutdown..");
-			}));
-			try {
-				int i = 0;
-				while (i < 40) {
-					System.out.println(client.getLastState());
-					Thread.sleep(1000);
-					i++;
-				}
-			} catch (Exception e) {
-				// TODO: handle exception
-			}
-		} catch (Exception _) {
-		}
+		/* HelperSessionの方にテストを任せる */
 	}
 }
 
 class State {
 	String state;
+	int port;
 }
