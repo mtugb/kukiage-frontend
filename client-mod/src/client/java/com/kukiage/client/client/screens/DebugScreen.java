@@ -18,17 +18,26 @@ import com.kukiage.client.client.network.ServerInfo;
  */
 public class DebugScreen extends Screen {
 	PercentCoordinater pc;
+	Thread serverListUpdatingThread = null;
 
 	public DebugScreen(Component title) {
 		super(title);
 		var backendClient = BackendClient.getInstance();
-		var serverListUpdatingThread = new Thread(() -> {
+		this.serverListUpdatingThread = new Thread(() -> {
 			while (true) {
 				try {
 					this.serverInfos = backendClient.fetchServers();
-					Thread.sleep(3000);
 				} catch (BackendException e) {
+					LOGGER.warn("サーバーリストの取得失敗(3秒後に再試行)");
 				} catch (InterruptedException e) {
+					LOGGER.info("fetch中に割り込みされ、終了しました");
+					return;
+				}
+				try {
+					Thread.sleep(3000);
+				} catch (InterruptedException _) {
+					LOGGER.info("３秒スリープ中に割り込みされ、終了しました");
+					return;
 				}
 			}
 		});
@@ -74,6 +83,12 @@ public class DebugScreen extends Screen {
 			);
 		}
 
+	}
+
+	@Override
+	public void removed() {
+		super.removed();
+		this.serverListUpdatingThread.interrupt();
 	}
 
 }
