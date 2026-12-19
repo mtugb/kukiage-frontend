@@ -11,6 +11,7 @@ import com.kukiage.client.client.screens.DebugScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import com.kukiage.client.client.screens.TitleScreenModifier;
 
 public class KukiageClientModClient implements ClientModInitializer {
 	@Override
@@ -34,7 +36,9 @@ public class KukiageClientModClient implements ClientModInitializer {
 			var debugBtn = Button.builder(Component.literal("ログインしてデバッグスクリーンへ"), this::onDebugBtnPress)
 					.build();
 			buttons.add(debugBtn);
+			TitleScreenModifier.modify(client,screen);
 		}
+
 	}
 
 	private void onDebugBtnPress(AbstractButton button) {
@@ -64,3 +68,6 @@ public class KukiageClientModClient implements ClientModInitializer {
 		});
 	}
 }
+
+
+
