@@ -10,17 +10,22 @@ import static com.kukiage.client.KukiageClientMod.LOGGER;
 import java.io.FileNotFoundException;
 
 import com.kukiage.client.client.network.HelperClient;
+import com.kukiage.client.client.network.ServerInfo;
+import com.kukiage.client.client.math.PercentCoordinater;
 
 /**
  * JoiningScreen
  */
 public class JoiningScreen extends Screen {
-	public JoiningScreen(Component title) {
-		super(title);
+	PercentCoordinater pc;
+	
+	public JoiningScreen(ServerInfo serverInfo) {
+		super(Component.literal(serverInfo.Name + " に参加中..."));
 	}
 
 	@Override
 	protected void init() {
+		pc = new PercentCoordinater(this.width, this.height);
 		Button buttonWidget = Button.builder(Component.literal("Hello World"), (btn) -> {
 			LOGGER.info("ボタンを押したときに出てくるメッセージ");
 		}).bounds(40, 40, 120, 20).build();

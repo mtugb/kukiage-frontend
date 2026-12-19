@@ -15,6 +15,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.authlib.exceptions.AuthenticationException;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -102,12 +103,14 @@ public class BackendClient {
 		var challengeResRaw = post("auth/challenge", challengeRequestBody,
 				false);
 		var challengeResponse = gson.fromJson(challengeResRaw, ChallengeResponse.class);
-		String challenge = challengeResponse.challenge;
-		try {
-			minecraft.services().sessionService()
-					.joinServer(user.getProfileId(), user.getAccessToken(), challenge);
-		} catch (AuthenticationException _) {
-			throw new BackendException(BackendException.ExceptionType.MOJANG_LOGIN_FAILED);
+		if (!FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			String challenge = challengeResponse.challenge;
+			try {
+				minecraft.services().sessionService()
+						.joinServer(user.getProfileId(), user.getAccessToken(), challenge);
+			} catch (AuthenticationException _) {
+				throw new BackendException(BackendException.ExceptionType.MOJANG_LOGIN_FAILED);
+			}
 		}
 		var confirmRequestBody = gson.toJson(new ConfirmRequest(uuid, user.getName(), challengeResponse.token));
 		var confirmResRaw = post("auth/confirm",
