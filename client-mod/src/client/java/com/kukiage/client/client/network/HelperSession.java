@@ -8,6 +8,7 @@ class OldSessionExistsException extends Exception {
 		super("In advance, you need to terminate existing session using a disconnect() method.");
 	}
 }
+
 class HelperBinaryIsNotRunningException extends Exception {
 }
 
@@ -24,31 +25,34 @@ public class HelperSession {
 	private HelperSession() {
 	}
 
-	static public String getServerId() {
+	public static String getServerId() {
 		return serverId;
 	}
 
-	static void disconnect() throws IOException {
-		if (client == null) return;
+	public static void disconnect() throws IOException {
+		HelperSession.serverId = null;
+		if (client == null)
+			return;
 		client.close();
 		client = null;
 	}
 
-	static void connect(String serverId) throws OldSessionExistsException, HelperBinaryIsNotRunningException {
+	public static void connect(String serverId) throws OldSessionExistsException, HelperBinaryIsNotRunningException {
 		if (client != null)
 			throw new OldSessionExistsException();
 		try {
-			client = new HelperClient();
+			client = new HelperClient(serverId);
+			HelperSession.serverId = serverId;
 		} catch (FileNotFoundException _) {
 			throw new HelperBinaryIsNotRunningException();
 		}
 	}
 
-	public void hostMinecraftServer() throws IOException {
+	public static void hostMinecraftServer() throws IOException {
 		client.hostMinecraftServer();
 	}
 
-	public void stopMinecraftServer() throws IOException {
+	public static void stopMinecraftServer() throws IOException {
 		client.stopMinecraftServer();
 	}
 }

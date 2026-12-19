@@ -11,14 +11,17 @@ import java.nio.file.Path;
  */
 
 public class HelperClient {
-	private final Path helperSocketFilePath = Path.of(
-			System.getProperty("user.home"),
-			".config/serverman/servers/test/0/control.sock");
+	private final Path helperSocketFilePath;
 	private UnixDomainClient client = null;
 	private volatile String lastState = null;
 	private Thread msgAwaitingThread = null;
 
-	public HelperClient() throws FileNotFoundException {
+	public HelperClient(String serverId) throws FileNotFoundException {
+		helperSocketFilePath = Path.of(System.getProperty("user.home"),
+				".config/serverman/servers/test",
+				serverId,
+				"/control.sock"
+				);
 		try {
 			client = new UnixDomainClient(UnixDomainSocketAddress.of(helperSocketFilePath));
 		} catch (IOException _) {
@@ -30,6 +33,7 @@ public class HelperClient {
 					lastState = client.readLine();
 				}
 			} catch (IOException _) {
+				lastState = "disconnected";
 			}
 		});
 		// HelperClientとかが止まった時にmsgAwaitingThreadがゾンビプロセスになるのを防ぐ
@@ -56,7 +60,7 @@ public class HelperClient {
 
 	public static void main(String[] args) {
 		try {
-			var client = new HelperClient();
+			var client = new HelperClient("d28ff407-aa90-4bb7-b5bf-f3fa026c5c0a");
 			client.hostMinecraftServer();
 			Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 				try {
@@ -78,4 +82,8 @@ public class HelperClient {
 		} catch (Exception _) {
 		}
 	}
+}
+
+class State {
+	String state;
 }

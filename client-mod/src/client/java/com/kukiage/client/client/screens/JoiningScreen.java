@@ -30,7 +30,7 @@ public class JoiningScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		try {
-			var helperClient = new HelperClient();
+			var helperClient = new HelperClient("0");
 			
 		} catch (FileNotFoundException e) {
 			graphics.text(this.font, "Error: socket file was not found!", 0, 0, 0xFFAA0000);

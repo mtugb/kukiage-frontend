@@ -140,7 +140,7 @@ public class BackendClient {
 		var servers = client.fetchServers();
 		// client.createServerAndGetServerInfo("my second server");
 		printServersSummary(client.fetchServers());
-		// System.out.printf("id=%s, name=%s を削除します", servers[0].ID, servers[0].Name);
+		System.out.printf("id=%s, name=%s", servers[0].ID, servers[0].Name);
 		// client.deleteServer(servers[0].ID);
 		// printServersSummary(client.fetchServers());
 

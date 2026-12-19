@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,8 @@ import net.minecraft.network.chat.Component;
  */
 public class ServerCreateScreen extends Screen {
 	String serverNameValue = "";
+	boolean eulaAgreed = false;
+	AbstractButton confirmBtn; 
 	PercentCoordinater pc;
 	public ServerCreateScreen() {
 		super(Component.literal("サーバーを作成"));
@@ -29,19 +32,30 @@ public class ServerCreateScreen extends Screen {
 		this.pc = new PercentCoordinater(this.width, this.height);
 
 		// TextArea
-		var serverNameInput = new EditBox(this.font, pc.cx(200), pc.y(40), 200, 30, Component.literal("サーバーの名前"));
+		var serverNameInput = new EditBox(this.font, pc.cx(200), pc.y(30), 200, 30, Component.literal("サーバーの名前"));
 		serverNameInput.setValue(this.serverNameValue);
 		serverNameInput.setHint(Component.literal("サーバーの名前"));
 		serverNameInput.setResponder(text->{
 			serverNameValue = text;
 		});
 
+		// Checkbox(Eura同意用)
+		var agreeCheckbox = Checkbox.builder(Component.literal("EULAに同意する"), this.font)
+                .pos(pc.x(30), pc.y(60))
+                .onValueChange((checkbox, checked) -> {
+			eulaAgreed = checked;
+			this.confirmBtn.active = checked;
+		})
+		.selected(eulaAgreed)
+                .build();
+
 		// Button
-		var confirmBtn = Button.builder(Component.literal("この名前で作成"), this::onServerCreateBtnPress).bounds(pc.cx(120), pc.y(70), 120, 20).build();
-
-
+		this.confirmBtn = Button.builder(Component.literal("この名前で作成"), this::onServerCreateBtnPress).bounds(pc.cx(120), pc.y(70), 120, 20).build();
+		this.confirmBtn.active = eulaAgreed;
 		this.addRenderableWidget(confirmBtn);
+		this.addRenderableWidget(agreeCheckbox);
 		this.addRenderableWidget(serverNameInput);
+
 
 	}
 
@@ -56,7 +70,6 @@ public class ServerCreateScreen extends Screen {
 		// font, text, x, y, color, hasShadow
 		// graphics.text(this.font, "Special Button", 40, 40 - this.font.lineHeight -
 		// 10, 0xFFFFFFFF, true);
-
 
 	}
 
