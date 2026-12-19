@@ -10,6 +10,7 @@ import static com.kukiage.client.KukiageClientMod.LOGGER;
 import com.kukiage.client.client.math.PercentCoordinater;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
+import com.kukiage.client.client.network.HelperSession;
 import com.kukiage.client.client.network.ServerInfo;
 
 /**
@@ -67,7 +68,10 @@ public class DebugScreen extends Screen {
 		for (var info : serverInfos) {
 			this.addRenderableWidget(Button
 					.builder(Component.literal(info.Name),
-							btn -> minecraft.setScreenAndShow(new JoiningScreen(info)))
+							btn -> {
+								minecraft.setScreenAndShow(new JoiningScreen(info));
+								HelperSession.start(info.ID);
+							})
 					.bounds(pc.cx(150), y, 150, 20).build());
 			y += 24;
 		}

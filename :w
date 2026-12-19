@@ -1,0 +1,169 @@
+package com.kukiage.client.client.network;
+
+import static com.kukiage.client.KukiageClientMod.LOGGER;
+
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+
+class OldSessionExistsException extends Exception {
+	OldSessionExistsException() {
+		super("In advance, you need to terminate existing session using a disconnect() method.");
+	}
+}
+
+class HelperBinaryIsNotRunningException extends Exception {
+}
+
+/**
+ * HelperSession <br>
+ * HelperClientは常に1つしか存在できない。<br>
+ * それを管理するためのラッパークラス。<br>
+ * disconnectで最後のhelperClientが閉じる
+ */
+public class HelperSession {
+	private static HelperClient client = null;
+	private static String serverId = null;
+	private static Path HELPER_DIR = Path.of(System.getProperty("user.home"), "kukiage-helper");
+	static Gson gson = new Gson();
+	volatile static String errorMessage = null;
+	volatile static Role role = null;
+	static Thread thread;
+	volatile static String lastState = "empty";
+
+	private HelperSession() {
+	}
+
+	public static void start(String serverId) {
+		thread = new Thread(() -> {
+			try {
+				connect(serverId);
+				// ループ
+				while (true) {
+
+					var newState = client.getLastState();
+					if (newState == null)
+						lastState = "connecting";
+					else if (!newState.equals(lastState)) {
+						lastState = newState;
+						switch (newState) {
+							case "available" -> {
+								role = Role.HOST;
+								hostMinecraftServer();
+							}
+							case "eula" -> acceptEula();
+							case "error", "exiting", "disconnected" -> {
+								return;
+							}
+							default -> {
+								/* 不明なコマンド？ */
+							}
+						}
+					}
+					Thread.sleep(200);
+
+				}
+			} catch (HelperBinaryIsNotRunningException e) {
+				errorMessage = "helperを起動できませんでした";
+				LOGGER.warn("helper起動失敗", e);
+			} catch (Exception e) {
+				errorMessage = "予期しないエラーが起きました";
+				LOGGER.warn("HelperSessionのエラー", e);
+			} finally {
+				try {
+					disconnect();
+				} catch (IOException _) {
+				}
+			}
+		});
+		thread.setDaemon(true);
+		thread.start();
+
+	}
+
+	public static void stop() {
+		thread.interrupt();
+		try {
+			if (client != null)
+				client.stopMinecraftServer();
+		} catch (IOException _) {
+			LOGGER.warn("マイクラサーバーの停止に失敗!");
+		}
+	}
+
+	public static String getServerId() {
+		return serverId;
+	}
+
+	private static void disconnect() throws IOException {
+		HelperSession.serverId = null;
+		if (client == null)
+			return;
+		client.close();
+		client = null;
+	}
+
+	private static void connect(String serverId)
+			throws OldSessionExistsException, HelperBinaryIsNotRunningException {
+		HelperStdOut helperStdOut;
+		if (client != null)
+			throw new OldSessionExistsException();
+		try {
+			var process = new ProcessBuilder(
+					HELPER_DIR.resolve("helper").toString(),
+					"-id", serverId,
+					"-url", "http://localhost:8080")
+					.directory(HELPER_DIR.toFile())
+					.redirectError(ProcessBuilder.Redirect.INHERIT)
+					.start();
+			var reader = process.inputReader();
+			String line;
+			while (true) {
+				line = reader.readLine();
+				if (line == null)
+					throw new HelperBinaryIsNotRunningException();
+				if (line.contains("path"))
+					break;
+			}
+			helperStdOut = gson.fromJson(line, HelperStdOut.class);
+		} catch (IOException _) {
+			LOGGER.warn("helperのバイナリがみつからないんだヨォ！チェケラ!");
+			throw new HelperBinaryIsNotRunningException();
+		}
+		try {
+			client = new HelperClient(serverId, helperStdOut.path);
+			HelperSession.serverId = serverId;
+		} catch (FileNotFoundException _) {
+			throw new HelperBinaryIsNotRunningException();
+		}
+	}
+
+	private static void hostMinecraftServer() throws IOException {
+		client.hostMinecraftServer();
+	}
+
+	private static void stopMinecraftServer() throws IOException {
+		client.stopMinecraftServer();
+	}
+
+	private static void acceptEula() throws IOException {
+		client.acceptEula();
+	}
+
+	public static void main(String[] args) throws Exception {
+		Runtime.getRuntime().addShutdownHook(new Thread(HelperSession::stop));
+		start("31db3707-0d4e-426c-addd-67137cfd6f6f");
+		for (int i = 0; i < 60; i++) {
+			System.out.println(lastState + " " + role + " " + errorMessage);
+			Thread.sleep(1000);
+		}
+	}
+
+}
+
+class HelperStdOut {
+	String path;
+}
+

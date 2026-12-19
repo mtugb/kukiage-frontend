@@ -84,7 +84,6 @@ public class HelperSession {
 	}
 
 	public static void stop() {
-		thread.interrupt();
 		try {
 			if (client != null)
 				client.stopMinecraftServer();
@@ -152,6 +151,10 @@ public class HelperSession {
 		client.acceptEula();
 	}
 
+	public static String getLastState() {
+	    return lastState;
+	}
+
 	public static void main(String[] args) throws Exception {
 		Runtime.getRuntime().addShutdownHook(new Thread(HelperSession::stop));
 		start("31db3707-0d4e-426c-addd-67137cfd6f6f");
@@ -167,7 +170,3 @@ class HelperStdOut {
 	String path;
 }
 
-enum Role {
-	HOST,
-	USER
-}
