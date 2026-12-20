@@ -12,6 +12,8 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+
+import com.kukiage.client.client.ServerListScreen;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
 
@@ -73,7 +75,7 @@ public class TitleScreenModifier{
 				client.signin();
 				var minecraft = Minecraft.getInstance();
 				minecraft.execute((() -> minecraft
-						.setScreenAndShow(new DebugScreen(Component.literal("デバッグ画面")))));
+						.setScreenAndShow(new ServerListScreen(Component.literal("サーバー一覧画面")))));
 				changeBtnMsgSafely(button, TitleScreenModifier.SERVER_MANAGER_BTN_LABEL, true);
 			} catch (BackendException e) {
 				changeBtnMsgSafely(button, "バックエンドエラー(ログ見て)", true);

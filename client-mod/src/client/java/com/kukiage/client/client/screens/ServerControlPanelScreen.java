@@ -3,6 +3,7 @@ package com.kukiage.client.client.screens;
 
 import static com.kukiage.client.KukiageClientMod.LOGGER;
 
+import com.kukiage.client.client.ServerListScreen;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
 import com.kukiage.client.client.network.HelperSession;
@@ -122,7 +123,7 @@ public class ServerControlPanelScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		Minecraft.getInstance().setScreenAndShow(new DebugScreen(Component.literal("デバッグ画面")));
+		Minecraft.getInstance().setScreenAndShow(new ServerListScreen(Component.literal("サーバー一覧画面")));
 	}
 
 	private void addMember() {

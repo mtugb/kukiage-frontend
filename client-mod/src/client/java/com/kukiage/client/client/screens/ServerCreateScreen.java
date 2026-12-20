@@ -2,6 +2,7 @@ package com.kukiage.client.client.screens;
 
 import static com.kukiage.client.KukiageClientMod.LOGGER;
 
+import com.kukiage.client.client.ServerListScreen;
 import com.kukiage.client.client.math.PercentCoordinater;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
@@ -89,7 +90,7 @@ public class ServerCreateScreen extends Screen {
 				client.createServerAndGetServerInfo(this.serverNameValue);
 				var minecraft = Minecraft.getInstance();
 				minecraft.execute((() -> minecraft
-						.setScreenAndShow(new DebugScreen(Component.literal("デバッグ画面")))));
+						.setScreenAndShow(new ServerListScreen(Component.literal("サーバー一覧画面")))));
 				changeBtnMsgSafely(button, "この内容で作成", true);
 			} catch (BackendException e) {
 				changeBtnMsgSafely(button, "バックエンドエラー(ログ見て)", true);

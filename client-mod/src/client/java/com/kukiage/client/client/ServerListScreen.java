@@ -10,6 +10,14 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.kukiage.client.client.network.BackendClient;
+import com.kukiage.client.client.network.BackendException;
+import com.kukiage.client.client.network.HelperSession;
+import com.kukiage.client.client.network.ServerInfo;
+import com.kukiage.client.client.screens.JoiningScreen;
+import com.kukiage.client.client.screens.ServerControlPanelScreen;
+import com.kukiage.client.client.screens.ServerCreateScreen;
+
 import static com.kukiage.client.KukiageClientMod.LOGGER;
 
 public class ServerListScreen extends Screen {
@@ -20,12 +28,12 @@ public class ServerListScreen extends Screen {
 
 	private Button joinServerButton;
 	private Button editServerButton;
-	private Button deleteServerButton;
 	private int selectedIndex = -1;
 	private boolean listVisible = false;
 
 	public ServerListScreen(Component title) {
 		super(title);
+		refreshServerList();
 	}
 
 	@Override
@@ -51,7 +59,8 @@ public class ServerListScreen extends Screen {
 
 		// Center bottom pair: Join Server & Add Server
 		int buttonGap = 16;
-		int availableCenterWidth = Math.max(120, (refreshX - (sideMargin + titleButtonWidth + buttonGap)) - buttonGap);
+		int availableCenterWidth = Math.max(120,
+				(refreshX - (sideMargin + titleButtonWidth + buttonGap)) - buttonGap);
 		int buttonWidth = Math.min(150, (availableCenterWidth - buttonGap) / 2);
 		int centerSpan = buttonWidth * 2 + buttonGap;
 		int firstButtonX = (this.width - centerSpan) / 2;
@@ -59,15 +68,16 @@ public class ServerListScreen extends Screen {
 		this.joinServerButton = Button.builder(Component.literal("Join Server"), btn -> {
 			if (hasValidSelection()) {
 				ServerEntry chosen = this.servers.get(this.selectedIndex);
-				LOGGER.info("Joining server: {} ({})", chosen.name(), chosen.address());
+				LOGGER.info("Joining server: {} ({})", chosen.serverInfo.Name, chosen.serverInfo.ID);
+				Minecraft.getInstance().setScreenAndShow(new JoiningScreen(chosen.serverInfo));
+				HelperSession.start(chosen.serverInfo.ID);
 			}
 		}).bounds(firstButtonX, buttonY, buttonWidth, buttonHeight).build();
 
 		Button addServerButton = Button.builder(Component.literal("Add Server"), btn -> {
 			LOGGER.info("Opening Add Server popup");
 			Minecraft.getInstance().gui.setScreen(
-					new AddServerPopupScreen(this, null, null, this::addServerFromPopup)
-			);
+					new ServerCreateScreen());
 		}).bounds(firstButtonX + buttonWidth + buttonGap, buttonY, buttonWidth, buttonHeight).build();
 
 		// Left side: Edit & Delete (trash bin) for the currently selected server
@@ -80,17 +90,11 @@ public class ServerListScreen extends Screen {
 				.tooltip(Tooltip.create(Component.literal("Edit selected server")))
 				.build();
 
-		this.deleteServerButton = Button.builder(Component.literal("\uD83D\uDDD1"), btn -> deleteSelectedServer())
-				.bounds(sideMargin, sideActionTopY + buttonHeight + sideActionGap, sideActionWidth, buttonHeight)
-				.tooltip(Tooltip.create(Component.literal("Delete selected server")))
-				.build();
-
 		this.addRenderableWidget(titleScreenButton);
 		this.addRenderableWidget(this.joinServerButton);
 		this.addRenderableWidget(addServerButton);
 		this.addRenderableWidget(refreshButton);
 		this.addRenderableWidget(this.editServerButton);
-		this.addRenderableWidget(this.deleteServerButton);
 
 		// Four fixed server slots stacked from the top in the center
 		int slotWidth = 260;
@@ -123,46 +127,32 @@ public class ServerListScreen extends Screen {
 		}
 		ServerEntry current = this.servers.get(this.selectedIndex);
 		Minecraft.getInstance().gui.setScreen(
-				new AddServerPopupScreen(this, current.name(), current.address(), this::updateSelectedServer)
-		);
-	}
-
-	private void updateSelectedServer(String name, String token) {
-		if (!hasValidSelection()) {
-			return;
-		}
-		this.servers.set(this.selectedIndex, new ServerEntry(name, token));
-		this.listVisible = true;
-		updateSlotWidgets();
-		updateActionStates();
-	}
-
-	private void deleteSelectedServer() {
-		if (!hasValidSelection()) {
-			return;
-		}
-		this.servers.remove(this.selectedIndex);
-		if (this.servers.isEmpty()) {
-			this.selectedIndex = -1;
-		} else if (this.selectedIndex >= this.servers.size()) {
-			this.selectedIndex = this.servers.size() - 1;
-		}
-		updateSlotWidgets();
-		updateActionStates();
+				new ServerControlPanelScreen(current.serverInfo));
 	}
 
 	private void refreshServerList() {
-		List<ServerEntry> reloaded = fetchServers();
-		this.servers.clear();
-		this.servers.addAll(reloaded);
+		// this.servers.addAll(reloaded);
+		new Thread(() -> {
+			try {
+				var serverInfos = BackendClient.getInstance().fetchServers();
+				Minecraft.getInstance().execute(() -> {
+					this.servers.clear();
+					for (ServerInfo serverInfo : serverInfos) {
+						this.servers.add(new ServerEntry(serverInfo));
+					}
+					if (this.selectedIndex >= this.servers.size()) {
+						this.selectedIndex = this.servers.isEmpty() ? -1 : 0;
+					}
 
-		if (this.selectedIndex >= this.servers.size()) {
-			this.selectedIndex = this.servers.isEmpty() ? -1 : 0;
-		}
+					this.listVisible = true;
+					updateSlotWidgets();
+					updateActionStates();
+				});
+			} catch (BackendException _) {
+			} catch (InterruptedException _) {
+			}
+		}).start();
 
-		this.listVisible = true;
-		updateSlotWidgets();
-		updateActionStates();
 	}
 
 	private void updateSlotWidgets() {
@@ -175,7 +165,8 @@ public class ServerListScreen extends Screen {
 			} else {
 				ServerEntry entry = this.servers.get(i);
 				String prefix = (i == this.selectedIndex) ? "> " : "";
-				slot.setMessage(Component.literal(prefix + entry.name() + "  [" + entry.address() + "]"));
+				slot.setMessage(Component.literal(
+						prefix + entry.serverInfo.Name + "  [" + entry.serverInfo.ID + "]"));
 				slot.visible = true;
 				slot.active = true;
 			}
@@ -186,33 +177,10 @@ public class ServerListScreen extends Screen {
 		boolean hasSelection = hasValidSelection();
 		this.joinServerButton.active = this.listVisible && hasSelection;
 		this.editServerButton.active = this.listVisible && hasSelection;
-		this.deleteServerButton.active = this.listVisible && hasSelection;
 	}
 
 	private boolean hasValidSelection() {
 		return this.selectedIndex >= 0 && this.selectedIndex < this.servers.size();
-	}
-
-	private void addServerFromPopup(String name, String token) {
-		if (this.servers.size() < MAX_VISIBLE_SLOTS) {
-			this.servers.add(new ServerEntry(name, token));
-		} else {
-			this.servers.set(MAX_VISIBLE_SLOTS - 1, new ServerEntry(name, token));
-		}
-
-		this.selectedIndex = this.servers.size() - 1;
-		this.listVisible = true;
-		updateSlotWidgets();
-		updateActionStates();
-	}
-
-	private List<ServerEntry> fetchServers() {
-		// No presets: returns the current user-entered entries capped to 4 slots.
-		// Swap this to read from your config/JSON file if you want persistence across restarts.
-		if (this.servers.isEmpty()) {
-			return List.of();
-		}
-		return List.copyOf(this.servers.subList(0, Math.min(this.servers.size(), MAX_VISIBLE_SLOTS)));
 	}
 
 	@Override
@@ -220,5 +188,6 @@ public class ServerListScreen extends Screen {
 		Minecraft.getInstance().gui.setScreen(new TitleScreen());
 	}
 
-	private record ServerEntry(String name, String address) {}
+	private record ServerEntry(ServerInfo serverInfo) {
+	}
 }
