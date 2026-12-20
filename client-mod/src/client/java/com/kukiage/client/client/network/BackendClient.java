@@ -22,8 +22,10 @@ import net.minecraft.client.Minecraft;
  */
 
 public class BackendClient {
+	// static final URI API_URI = URI.create(
+	//                System.getProperty("kukiage.url", "http://localhost:8080"));
 	static final URI API_URI = URI.create(
-                System.getProperty("kukiage.url", "http://localhost:8080"));
+                System.getProperty("kukiage.url", "https://kukiage.chikyuu.liphium.dev"));
 	private HttpClient client = null;
 	private volatile String sessionToken = null;
 	private static BackendClient instance = null;
