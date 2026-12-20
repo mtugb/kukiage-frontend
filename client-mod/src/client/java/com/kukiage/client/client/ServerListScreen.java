@@ -13,6 +13,7 @@ import java.util.List;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
 import com.kukiage.client.client.network.HelperSession;
+import com.kukiage.client.client.network.MemberInfo;
 import com.kukiage.client.client.network.ServerInfo;
 import com.kukiage.client.client.screens.JoiningScreen;
 import com.kukiage.client.client.screens.ServerControlPanelScreen;
@@ -165,8 +166,15 @@ public class ServerListScreen extends Screen {
 			} else {
 				ServerEntry entry = this.servers.get(i);
 				String prefix = (i == this.selectedIndex) ? "> " : "";
+				// var members = BackendClient.getInstance().fetchMembers(entry.serverInfo.ID);
+				// String ownerName= "unknown player";
+				// for (MemberInfo memberInfo : members) {
+				// 	var userName = memberInfo.Account.Username;
+				// 	if(userName.equals(entry.serverInfo.OwnerID))
+				// 		ownerName = userName;
+				// }
 				slot.setMessage(Component.literal(
-						prefix + entry.serverInfo.Name + "  [" + entry.serverInfo.ID + "]"));
+						prefix + entry.serverInfo.Name));
 				slot.visible = true;
 				slot.active = true;
 			}
