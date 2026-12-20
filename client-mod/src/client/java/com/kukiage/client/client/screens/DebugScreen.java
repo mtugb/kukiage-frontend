@@ -73,6 +73,10 @@ public class DebugScreen extends Screen {
 								HelperSession.start(info.ID);
 							})
 					.bounds(pc.cx(150), y, 150, 20).build());
+			this.addRenderableWidget(Button
+					.builder(Component.literal("管理"),
+							btn -> minecraft.setScreenAndShow(new ServerControlPanelScreen(info)))
+					.bounds(pc.cx(150) + 154, y, 40, 20).build());
 			y += 24;
 		}
 	}

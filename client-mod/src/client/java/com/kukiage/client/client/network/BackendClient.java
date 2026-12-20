@@ -141,6 +141,18 @@ public class BackendClient {
 		System.out.println(deleteServerResRaw);
 	}
 
+	// TODO: 書き直す。現状=AI-GENERATED
+	public MemberInfo[] fetchMembers(String serverId) throws BackendException, InterruptedException {
+		var resRaw = get("servers/" + serverId, true);
+		return gson.fromJson(resRaw, ServerDetailResponse.class).members;
+	}
+
+	// TODO: 書き直す。現状=AI-GENERATED
+	/** 追加できるのはオーナーだけ。相手が一度もログインしていないと404になる */
+	public void addMember(String serverId, String name) throws BackendException, InterruptedException {
+		post("servers/" + serverId + "/members", gson.toJson(new AddMemberRequest(name)), true);
+	}
+
 	private static void printServersSummary(ServerInfo[] ss) {
 		System.out.println();
 		System.out.println("=== 保有するサーバー一覧（一部の列だけ） ===");
@@ -181,6 +193,11 @@ class ConfirmResponse {
 	public String token;
 }
 
+// TODO: 書き直す。現状=AI-GENERATED
+class ServerDetailResponse {
+	public MemberInfo[] members;
+}
+
 // 参考:
 // https://it-biz.online/java/java-record/#:~:text=%E3%81%99%E3%80%82-,%E3%82%B3%E3%83%B3%E3%83%91%E3%82%AF%E3%83%88%E3%82%B3%E3%83%B3%E3%82%B9%E3%83%88%E3%83%A9%E3%82%AF%E3%82%BF
 record CreateServerRequest(String name) {
@@ -190,4 +207,8 @@ record ChallengeRequest(String uuid) {
 }
 
 record ConfirmRequest(String uuid, String username, String token) {
+}
+
+// TODO: 書き直す。現状=AI-GENERATED
+record AddMemberRequest(String name) {
 }
