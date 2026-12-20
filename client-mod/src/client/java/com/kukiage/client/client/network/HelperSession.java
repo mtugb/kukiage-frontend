@@ -11,6 +11,7 @@ import java.util.List;
 import com.google.gson.Gson;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 class OldSessionExistsException extends Exception {
 	OldSessionExistsException() {
@@ -125,6 +126,10 @@ public class HelperSession {
 
 	private static void connect(String serverId)
 			throws OldSessionExistsException, HelperBinaryIsNotRunningException {
+		var sessionToken = BackendClient.getInstance().getSessionToken();
+		if (sessionToken == null) {
+			throw new IllegalStateException("ログイン前にHelperSessionが開始されました");
+		}
 		HelperStdOut helperStdOut;
 		if (client != null)
 			throw new OldSessionExistsException();
@@ -135,7 +140,10 @@ public class HelperSession {
 					new String[] {
 							HELPER_DIR.resolve(helperName).toString(),
 							"-id", serverId,
-							"-url", "http://localhost:8080" //
+							"-account",
+							Minecraft.getInstance().getUser().getProfileId().toString(),
+							"-token", sessionToken,
+							"-url", BackendClient.API_URI.toString() //
 					}));
 			if (FabricLoader.getInstance().isDevelopmentEnvironment())
 				command.add("-dev");

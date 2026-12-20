@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.util.Arrays;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.mojang.authlib.exceptions.AuthenticationException;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -23,7 +22,8 @@ import net.minecraft.client.Minecraft;
  */
 
 public class BackendClient {
-	final URI API_URI = URI.create("http://localhost:8080");
+	static final URI API_URI = URI.create(
+                System.getProperty("kukiage.url", "http://localhost:8080"));
 	private HttpClient client = null;
 	private volatile String sessionToken = null;
 	private static BackendClient instance = null;
@@ -149,6 +149,12 @@ public class BackendClient {
 			System.out.printf("[%s...] %s\n", s.ID.substring(0, 10), s.Name);
 		}
 		System.out.println();
+	}
+
+	// 完全にパブリックではない。
+	// 同じパッケージからだけ読める(network)
+	String getSessionToken() {
+	    return sessionToken;
 	}
 
 	public static void main(String[] args) throws BackendException, InterruptedException {
