@@ -22,3 +22,6 @@ minecraft client mod for our service
 ---
 1 = そのままのコードに問題がなく、すでに**気持ちの良いコード**であると感じた場合に推奨<br>
 2 = **気持ちの良いコード**ではないと感じた場合に推奨
+
+## CONTRIBUTING
+[CONTRIBUTING.md](CONTRIBUTING.md) を参照
