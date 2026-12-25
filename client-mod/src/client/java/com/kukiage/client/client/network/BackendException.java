@@ -4,7 +4,8 @@ public class BackendException extends Exception {
 	public enum ExceptionType {
 		FAILED_TO_REACH_API_SERVER("バックエンドが起動していないまたは、通信が届きませんでした"),
 		LOGIN_SESSION_EXPIRATION("セッションが切れました。再ログインが必要です"),
-		OTHER_REQUEST_EXCEPTION("その他の例外");
+		OTHER_REQUEST_EXCEPTION("その他の例外"),
+		MOJANG_LOGIN_FAILED("Mojangアカウントの確認に失敗しました");
 
 		final public String msg;
 

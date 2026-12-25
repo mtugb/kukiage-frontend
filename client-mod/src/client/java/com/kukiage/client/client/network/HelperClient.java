@@ -5,20 +5,23 @@ import java.io.IOException;
 import java.net.UnixDomainSocketAddress;
 import java.nio.file.Path;
 
+import com.google.gson.Gson;
+
 /**
  * HelperClient
  * helperとコミュニケーションを行うためのクライアント
  */
 
 public class HelperClient {
-	private final Path helperSocketFilePath = Path.of(
-			System.getProperty("user.home"),
-			".config/serverman/servers/test/0/control.sock");
+	private final Path helperSocketFilePath;
 	private UnixDomainClient client = null;
-	private volatile String lastState = null;
+	private volatile String lastState = "connecting";
+	private volatile int lastPort;
 	private Thread msgAwaitingThread = null;
+	private Gson gson = new Gson();
 
-	public HelperClient() throws FileNotFoundException {
+	public HelperClient(String serverId, String socketPath) throws FileNotFoundException {
+		helperSocketFilePath = Path.of(socketPath);
 		try {
 			client = new UnixDomainClient(UnixDomainSocketAddress.of(helperSocketFilePath));
 		} catch (IOException _) {
@@ -27,9 +30,12 @@ public class HelperClient {
 		msgAwaitingThread = new Thread(() -> {
 			try {
 				while (true) {
-					lastState = client.readLine();
+					var res = gson.fromJson(client.readLine(), State.class);
+					lastPort = res.port;
+					lastState = res.state;
 				}
 			} catch (IOException _) {
+				lastState = "disconnected";
 			}
 		});
 		// HelperClientとかが止まった時にmsgAwaitingThreadがゾンビプロセスになるのを防ぐ
@@ -45,6 +51,14 @@ public class HelperClient {
 		client.sendMessage("stop\n");
 	}
 
+	public void joinMinecraftServer() throws IOException {
+		client.sendMessage("join\n");
+	}
+
+	public void acceptEula() throws IOException {
+		client.sendMessage("accept\n");
+	}
+
 	public void close() throws IOException {
 		msgAwaitingThread.interrupt();
 		client.close();
@@ -54,28 +68,16 @@ public class HelperClient {
 		return lastState;
 	}
 
-	public static void main(String[] args) {
-		try {
-			var client = new HelperClient();
-			client.hostMinecraftServer();
-			Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-				try {
-					client.stopMinecraftServer();
-				} catch (Exception e) {
-				}
-				System.out.println("shutdown..");
-			}));
-			try {
-				int i = 0;
-				while (i < 40) {
-					System.out.println(client.getLastState());
-					Thread.sleep(1000);
-					i++;
-				}
-			} catch (Exception e) {
-				// TODO: handle exception
-			}
-		} catch (Exception _) {
-		}
+	public int getLastPort() {
+	    return lastPort;
 	}
+
+	public static void main(String[] args) {
+		/* HelperSessionの方にテストを任せる */
+	}
+}
+
+class State {
+	String state;
+	int port;
 }

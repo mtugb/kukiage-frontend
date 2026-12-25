@@ -10,6 +10,7 @@ import static com.kukiage.client.KukiageClientMod.LOGGER;
 import com.kukiage.client.client.math.PercentCoordinater;
 import com.kukiage.client.client.network.BackendClient;
 import com.kukiage.client.client.network.BackendException;
+import com.kukiage.client.client.network.HelperSession;
 import com.kukiage.client.client.network.ServerInfo;
 
 /**
@@ -26,7 +27,11 @@ public class DebugScreen extends Screen {
 		this.serverListUpdatingThread = new Thread(() -> {
 			while (true) {
 				try {
-					this.serverInfos = backendClient.fetchServers();
+					var newServerInfos = backendClient.fetchServers();
+					if (newServerInfos.length != this.serverInfos.length) {
+						this.serverInfos = newServerInfos;
+						Minecraft.getInstance().execute(this::rebuildWidgets);
+					}
 				} catch (BackendException e) {
 					LOGGER.warn("サーバーリストの取得失敗(3秒後に再試行)");
 				} catch (InterruptedException e) {
@@ -57,31 +62,28 @@ public class DebugScreen extends Screen {
 				.bounds(40, 40, Button.DEFAULT_WIDTH, Button.DEFAULT_HEIGHT).build();
 		this.addRenderableWidget(buttonWidget);
 
+		int listOffset = pc.y(10);
+		// int gap = 10;
+		int y = listOffset;
+		for (var info : serverInfos) {
+			this.addRenderableWidget(Button
+					.builder(Component.literal(info.Name),
+							btn -> {
+								minecraft.setScreenAndShow(new JoiningScreen(info));
+								HelperSession.start(info.ID);
+							})
+					.bounds(pc.cx(150), y, 150, 20).build());
+			this.addRenderableWidget(Button
+					.builder(Component.literal("管理"),
+							btn -> minecraft.setScreenAndShow(new ServerControlPanelScreen(info)))
+					.bounds(pc.cx(150) + 154, y, 40, 20).build());
+			y += 24;
+		}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
-
-		// Minecraft doesn't have a "label" widget, so we'll have to draw our own text.
-		// We'll subtract the font height from the Y position to make the text appear
-		// above the button.
-		// Subtracting an extra 10 pixels will give the text some padding.
-		// font, text, x, y, color, hasShadow
-		int listOffset = pc.y(10);
-		int gap = 10;
-		// graphics.text(this.font, "Special Button", 40, 40 - this.font.lineHeight -10,
-		// 0xFFFFFFFF, true);
-		for (int i = 0; i < serverInfos.length; i++) {
-			graphics.text(
-					this.font,
-					serverInfos[i].Name,
-					pc.cx(this.font.width(serverInfos[i].Name)),
-					listOffset + (gap + this.font.lineHeight) * i,
-					0xFFFFFFFF,
-					true //
-			);
-		}
 
 	}
 

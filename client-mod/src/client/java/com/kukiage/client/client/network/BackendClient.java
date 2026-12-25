@@ -1,5 +1,7 @@
 package com.kukiage.client.client.network;
 
+import static com.kukiage.client.KukiageClientMod.LOGGER;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,14 +12,20 @@ import java.time.Duration;
 import java.util.Arrays;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import com.mojang.authlib.exceptions.AuthenticationException;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 /**
  * BackendClient
  */
 
 public class BackendClient {
-	final URI API_URI = URI.create("http://localhost:8080");
+	// static final URI API_URI = URI.create(
+	//                System.getProperty("kukiage.url", "http://localhost:8080"));
+	static final URI API_URI = URI.create(
+                System.getProperty("kukiage.url", "https://kukiage.chikyuu.liphium.dev"));
 	private HttpClient client = null;
 	private volatile String sessionToken = null;
 	private static BackendClient instance = null;
@@ -90,12 +98,25 @@ public class BackendClient {
 	}
 
 	public void signin() throws BackendException, InterruptedException {
-		var challengeResRaw = post("auth/challenge", "{\"uuid\": \"00000000-0000-0000-0000-000000000001\"}",
+		var minecraft = Minecraft.getInstance();
+		var user = minecraft.getUser();
+		String uuid = user.getProfileId().toString();
+		var challengeRequestBody = gson.toJson(new ChallengeRequest(uuid));
+		var challengeResRaw = post("auth/challenge", challengeRequestBody,
 				false);
 		var challengeResponse = gson.fromJson(challengeResRaw, ChallengeResponse.class);
+		if (!FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			String challenge = challengeResponse.challenge;
+			try {
+				minecraft.services().sessionService()
+						.joinServer(user.getProfileId(), user.getAccessToken(), challenge);
+			} catch (AuthenticationException _) {
+				throw new BackendException(BackendException.ExceptionType.MOJANG_LOGIN_FAILED);
+			}
+		}
+		var confirmRequestBody = gson.toJson(new ConfirmRequest(uuid, user.getName(), challengeResponse.token));
 		var confirmResRaw = post("auth/confirm",
-				"{\"uuid\": \"00000000-0000-0000-0000-000000000001\", \"token\": \""
-						+ challengeResponse.token + "\"}",
+				confirmRequestBody,
 				false);
 		var confirmRes = gson.fromJson(confirmResRaw, ConfirmResponse.class);
 		this.sessionToken = confirmRes.token;
@@ -122,6 +143,18 @@ public class BackendClient {
 		System.out.println(deleteServerResRaw);
 	}
 
+	// TODO: 書き直す。現状=AI-GENERATED
+	public MemberInfo[] fetchMembers(String serverId) throws BackendException, InterruptedException {
+		var resRaw = get("servers/" + serverId, true);
+		return gson.fromJson(resRaw, ServerDetailResponse.class).members;
+	}
+
+	// TODO: 書き直す。現状=AI-GENERATED
+	/** 追加できるのはオーナーだけ。相手が一度もログインしていないと404になる */
+	public void addMember(String serverId, String name) throws BackendException, InterruptedException {
+		post("servers/" + serverId + "/members", gson.toJson(new AddMemberRequest(name)), true);
+	}
+
 	private static void printServersSummary(ServerInfo[] ss) {
 		System.out.println();
 		System.out.println("=== 保有するサーバー一覧（一部の列だけ） ===");
@@ -132,6 +165,12 @@ public class BackendClient {
 		System.out.println();
 	}
 
+	// 完全にパブリックではない。
+	// 同じパッケージからだけ読める(network)
+	String getSessionToken() {
+	    return sessionToken;
+	}
+
 	public static void main(String[] args) throws BackendException, InterruptedException {
 		System.out.println();
 		var client = BackendClient.getInstance();
@@ -140,7 +179,7 @@ public class BackendClient {
 		var servers = client.fetchServers();
 		// client.createServerAndGetServerInfo("my second server");
 		printServersSummary(client.fetchServers());
-		// System.out.printf("id=%s, name=%s を削除します", servers[0].ID, servers[0].Name);
+		System.out.printf("id=%s, name=%s", servers[0].ID, servers[0].Name);
 		// client.deleteServer(servers[0].ID);
 		// printServersSummary(client.fetchServers());
 
@@ -156,7 +195,22 @@ class ConfirmResponse {
 	public String token;
 }
 
+// TODO: 書き直す。現状=AI-GENERATED
+class ServerDetailResponse {
+	public MemberInfo[] members;
+}
+
 // 参考:
 // https://it-biz.online/java/java-record/#:~:text=%E3%81%99%E3%80%82-,%E3%82%B3%E3%83%B3%E3%83%91%E3%82%AF%E3%83%88%E3%82%B3%E3%83%B3%E3%82%B9%E3%83%88%E3%83%A9%E3%82%AF%E3%82%BF
 record CreateServerRequest(String name) {
+}
+
+record ChallengeRequest(String uuid) {
+}
+
+record ConfirmRequest(String uuid, String username, String token) {
+}
+
+// TODO: 書き直す。現状=AI-GENERATED
+record AddMemberRequest(String name) {
 }
